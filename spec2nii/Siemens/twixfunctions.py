@@ -283,7 +283,7 @@ def process_svs(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
         pointsBeforeEcho     = twixObj['image'].cutOff[0,0];
         pointsAfterEcho      = twixObj['image'].cutOff[0,1];
     else:
-        pointsBeforeEcho     = twixOb['image'].freeParam[0];
+        pointsBeforeEcho     = twixObj['image'].freeParam[0];
 
     # }}}
 
