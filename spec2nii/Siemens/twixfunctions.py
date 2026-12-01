@@ -265,6 +265,28 @@ def process_svs(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
     # Conjugate the data from the twix file to match the phase conventions of the format
     squeezedData = squeezedData.conj()
 
+    # ARC2026 determine pointsBeforeEcho {{{
+    # (note differences from matlab implemenation: array dimensions swapped and 0-indexed)
+    # FIXME ultimately this belongs in extractTwixMetadata_xa_xb (etc), and should set AcquisitionStartTime
+
+    sname=seq_name(twixObj.hdr);
+
+    pointsBeforeEcho = 0;
+    pointsAfterEcho = 0;
+
+    if 'eja_svs' in sname: # CMRR
+        try:
+            pointsBeforeEcho = twixObj['image'].iceParam[0,4];
+        except:
+            pointsBeforeEcho = twixObj['image'].freeParam[0];
+    elif 'WIP' in sname: # WIP
+        pointsBeforeEcho     = twixObj['image'].cutOff[0,0];
+        pointsAfterEcho      = twixObj['image'].cutOff[0,1];
+    else:
+        pointsBeforeEcho     = twixOb['image'].freeParam[0];
+
+    # }}}
+
     # Perform Orientation calculations
     # 1) Calculate dicom like imageOrientationPatient,imagePositionPatient,pixelSpacing and slicethickness
     orient = twix2DCMOrientation(twixObj['hdr'], force_svs=True, verbose=verbose)
@@ -469,6 +491,12 @@ def process_svs(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
         for idx, dt in enumerate(dim_tags):
             meta_obj.set_dim_info(idx, dt)
 
+    # ARC2026 clip pointsBeforeEcho {{{
+    if pointsBeforeEcho>0:
+        pointsBeforeEcho=int(pointsBeforeEcho);
+        reord_data=reord_data[pointsBeforeEcho:,...]
+    # }}}
+    
     if reord_data.ndim <= 4:
         # Pad with three singleton dimensions (x,y,z)
         newshape = (1, 1, 1) + reord_data.shape
@@ -1056,6 +1084,8 @@ def extractTwixMetadata_xa(mapVBVDHdr, original_file):
     # # 5.6 Spatial information
     # 'kSpace'
     obj.set_standard_def('kSpace', [False, False, False])
+
+    # ARC2026 pointsBeforeEcho/AcquisitionStartTime might belong around here
 
     # Some additional information
     obj.set_user_def(key='PulseSequenceFile',
